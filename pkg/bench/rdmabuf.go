@@ -115,7 +115,8 @@ func freeRDMABuf(b *rdmaBuf) {
 // either because warp was built without -tags=rdma or because libcudart
 // could not be loaded on this host.
 var errRDMAGPUUnsupported = errors.New(
-	"rdma=gpu requires an RDMA build of warp and the CUDA runtime on this host")
+	"rdma=gpu requires an RDMA build of warp and the CUDA runtime on this host",
+)
 
 // rdmaWindowOrDefault sizes the pinned buffer warp hands to a streaming RDMA
 // PUT. The buffer selects the RDMA path rather than carrying the object --
