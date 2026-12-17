@@ -49,7 +49,10 @@ func BuildIcebergViewVersion(namespace []string, viewName string) *view.Version 
 	v, _ := view.NewVersionFromSQL(
 		1,
 		0,
-		fmt.Sprintf("SELECT * FROM %s", viewName),
+		view.Representation{
+			SQL:     fmt.Sprintf("SELECT * FROM %s", viewName),
+			Dialect: "default",
+		},
 		namespace,
 	)
 	return v

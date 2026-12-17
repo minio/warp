@@ -108,7 +108,7 @@ func CommitWithRetry(ctx context.Context, tbl *table.Table, files []string, cfg 
 
 func doCommit(ctx context.Context, tbl *table.Table, files []string) (*table.Table, error) {
 	tx := tbl.NewTransaction()
-	err := tx.AddFiles(ctx, files, iceberg.Properties{
+	err := tx.AddDataFilesByPath(ctx, files, iceberg.Properties{
 		"written-by": "warp-iceberg",
 		"timestamp":  time.Now().Format(time.RFC3339),
 	}, true)
