@@ -38,6 +38,7 @@ import (
 	"github.com/apache/iceberg-go"
 	"github.com/apache/iceberg-go/catalog"
 	"github.com/apache/iceberg-go/catalog/rest"
+	"github.com/apache/iceberg-go/catalog/rest/sigv4"
 	"github.com/apache/iceberg-go/table"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/credentials"
@@ -117,7 +118,7 @@ func newAIStorCatalog(ctx context.Context, cfg CatalogConfig) (*rest.Catalog, er
 
 	opts := []rest.Option{
 		rest.WithWarehouseLocation(cfg.Warehouse),
-		rest.WithAwsConfig(awsCfg),
+		sigv4.WithAWSConfig(awsCfg),
 		rest.WithSigV4RegionSvc(cfg.Region, "s3tables"),
 		rest.WithAdditionalProps(s3Props),
 		rest.WithCustomTransport(sharedCatalogTransport),
