@@ -55,7 +55,10 @@ type Put struct {
 	PostObject bool
 	prefixes   map[string]struct{}
 	cl         *http.Client
-	rdmaPool   *rdmaPool
+	// postClients holds one http.Client per pinned transport, so presigned
+	// POST uploads do not allocate one per object. See postClient.
+	postClients sync.Map // http.RoundTripper -> *http.Client
+	rdmaPool    *rdmaPool
 }
 
 // Prepare will create an empty bucket or delete any content already there.
@@ -188,7 +191,7 @@ func (u *Put) Start(ctx context.Context, wait chan struct{}) error {
 					Size:     obj.Size,
 					ObjPerOp: 1,
 					File:     obj.Name,
-					Endpoint: client.EndpointURL().String(),
+					Endpoint: u.endpointOf(client),
 				}
 
 				op.Start = time.Now()
@@ -299,6 +302,23 @@ func (u *Put) Cleanup(ctx context.Context) {
 	u.deleteAllInBucket(ctx, pf...)
 }
 
+// postClient returns the HTTP client for presigned POST uploads made on behalf
+// of c. With --resolve-host each minio client has its own pinned transport, and
+// the upload must use it rather than the shared one, or it would not be pinned.
+// One http.Client is kept per transport: there are only as many as there are
+// hosts, and the connection pooling is the transport's anyway.
+func (u *Put) postClient(c *minio.Client) *http.Client {
+	tr := u.transportOf(c)
+	if tr == u.Transport {
+		return u.cl
+	}
+	if v, ok := u.postClients.Load(tr); ok {
+		return v.(*http.Client)
+	}
+	v, _ := u.postClients.LoadOrStore(tr, &http.Client{Transport: tr})
+	return v.(*http.Client)
+}
+
 // postPolicy will upload using https://docs.aws.amazon.com/AmazonS3/latest/API/RESTObjectPOST.html API.
 func (u *Put) postPolicy(ctx context.Context, c *minio.Client, bucket string, obj *generator.Object) (versionID string, err error) {
 	pp := minio.NewPostPolicy()
@@ -347,7 +367,7 @@ func (u *Put) postPolicy(ctx context.Context, c *minio.Client, bucket string, ob
 	req.Header.Set("Content-Type", writer.FormDataContentType())
 
 	// make POST request with form data
-	resp, err := u.cl.Do(req)
+	resp, err := u.postClient(c).Do(req)
 	if err != nil {
 		return "", err
 	}
