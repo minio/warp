@@ -39,11 +39,7 @@ func clientTransportKTLS(ctx *cli.Context, localIP string) stdHttp.RoundTripper 
 		ClientSessionCache: tls.NewLRUClientSessionCache(1024), // up to 1024 nodes
 
 		// Extra configs
-		KernelTX: true,
-		// Disable RX offload by default due to severe performance regressions and issues
-		// https://github.com/golang/go/issues/44506#issuecomment-2387977030
-		// https://github.com/golang/go/issues/44506#issuecomment-2765047544
-		KernelRX: false,
+		KernelOptions: kernelOptions(),
 		// We don't care about the size.
 		CertificateCompressionDisabled: true,
 	}
